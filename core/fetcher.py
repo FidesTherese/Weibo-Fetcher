@@ -39,6 +39,19 @@ class WeiboFetcher:
         except json.JSONDecodeError:
             return {"ok": 0, "error": "invalid_json", "raw": body[:500]}
 
+    def fetch_long_text(self, mid: str) -> Optional[str]:
+        url = f"https://m.weibo.cn/statuses/extend?id={mid}"
+        try:
+            r = self._session.get(url, headers=HEADERS_TEMPLATE, impersonate="chrome110", timeout=20)
+            if r.status_code != 200:
+                return None
+            j = r.json()
+            if j.get("ok") == 1:
+                return j.get("data", {}).get("longTextContent")
+        except Exception:
+            pass
+        return None
+
     def search_all(self, keyword: str, max_pages: int = 30, delay: float = 2.5, search_type: int = 1):
         for page in range(1, max_pages + 1):
             if page > 1:

@@ -58,7 +58,7 @@ def main():
                 log.warning("stopping: %s", err)
                 break
 
-            posts = parse_page(raw)
+            posts = parse_page(raw, fetcher=fetcher)
             if not posts:
                 log.info("  page %d: no posts, stopping", page_num)
                 break

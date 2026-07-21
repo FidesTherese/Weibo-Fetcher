@@ -154,3 +154,44 @@
 3. **Cookie 壽命**: 訪客 cookie 在 ~20 分鐘內完全有效，無需刷新
 4. **記憶體**: 3,065 條數據在記憶體中完全正常，無洩漏跡象
 5. **CSV 寫入**: 使用 `utf-8-sig` 編碼，無亂碼問題
+
+---
+
+## Phase 4: Long Text (全文...) 問題修復
+
+### 問題描述
+搜尋 API 回傳的 `mblog.text` 對長帖文（超過 ~200 字）會截斷，末尾附加「...全文」。約 **55%** 的帖文受影響。
+
+### 調試過程
+
+#### Test 1: API 端點探索
+- **`/statuses/extend?id={mid}`**: ✅ 成功回傳完整內容 (`ok: 1`, `data.longTextContent`)
+- **`/statuses/longtext?id={mid}`**: ❌ 回傳 HTML 頁面 (非 API)
+- **`/ajax/statuses/longtext?id={mid}`**: ❌ 回傳 `ok: 0`
+- **詳情頁 `/detail/{mid}`**: 無直接 JSON 結構，需 parse HTML 中的 `$render_data`
+
+#### Test 2: `/statuses/extend` 驗證
+```python
+# 輸入（截斷版，210 chars）
+"我看了几天，也查了几天，目前观点如下（肯定要吵，悲伤）<br /><br />1.我无法代入自身去想象心理和身体性别不一致到底怎么了，但是我选择相信这种不一致。在疫情期间，我通过微博认识了一个需要帮助的跨性别人士who因为即将断药的困境而求助。这是我认识的唯一一个人跨性别人士。2.我觉得“厕所恐慌”让一个 ...全文"
+
+# 輸出（完整版，805 chars）
+"我看了几天，也查了几天...（完整內容）...没意思，真的没意思。"
+```
+
+#### Test 3: 影響範圍統計
+- 掃描 5 頁（47 篇帖文）：26 篇長帖文（55%）
+- 其中 3 篇測試 `/statuses/extend`：全部成功取得完整內容
+- 修復後最長帖文：2,991 chars（從截斷的 149 chars 提升）
+
+### 最終解決方案
+
+1. **Fetcher** (`core/fetcher.py`): 新增 `fetch_long_text(mid)` 方法
+2. **Parser** (`core/parser.py`):
+   - 新增 `needs_long_text()` 判斷邏輯（檢查 `isLongText` 旗標及 `text` 是否以「全文」結尾）
+   - `parse_page()` 接受可選 `fetcher` 參數，自動獲取完整內容
+3. **Main** (`main.py`): 傳遞 `fetcher` 給 `parse_page()`
+
+### 已知限制
+- 每個長帖文多一次 API 請求（+1.0s delay），拖慢採集速度約 30-60%
+- 極少數帖文 `/statuses/extend` 回傳 `ok=0`，此時退回到截斷版本
