@@ -1,0 +1,10 @@
+[project]
+name = "weibo-fetcher"
+version = "1.0.0"
+description = "Sina Weibo automated post collector"
+requires-python = ">=3.10"
+dependencies = ["curl_cffi>=0.15.0", "playwright>=1.40.0"]
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.backends._legacy:_Backend"
