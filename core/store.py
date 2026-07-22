@@ -3,7 +3,7 @@ from datetime import datetime, timezone, timedelta
 
 logger = logging.getLogger(__name__)
 CST = timezone(timedelta(hours=8))
-FIELDS = ["published_at", "author", "author_uid", "contents"]
+FIELDS = ["mid", "published_at", "author", "author_uid", "contents"]
 
 
 def filter_by_date(posts: list[dict], start_str: str | None, end_str: str | None) -> list[dict]:
